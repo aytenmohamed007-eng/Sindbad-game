@@ -1,0 +1,759 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>سندباد والسبعة حرامية والأميرة</title>
+<style>
+  :root {
+    --gold: #fbbf24;
+    --gold-dark: #d97706;
+    --crimson: #dc2626;
+    --bg-deep: #0b1020;
+    --panel-bg: rgba(15, 23, 42, 0.92);
+    --border-gold: rgba(251, 191, 36, 0.45);
+    --text-main: #f8fafc;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060913;
+    color: var(--text-main);
+    font-family: 'Tajawal', 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+    touch-action: none;
+  }
+
+  #gameWrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #16203c 0%, #050811 100%);
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    object-fit: contain;
+    background: #0b1020;
+  }
+
+  /* Top HUD */
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(10, 15, 30, 0.72);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 12px;
+    padding: 5px 10px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .hud-hearts {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 17px;
+  }
+
+  .heart-icon {
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+
+  .heart-empty {
+    opacity: 0.25;
+    filter: grayscale(1);
+  }
+
+  .hud-stat {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .hud-stage-badge {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fde68a;
+  }
+
+  .hud-controls-btns {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .hud-btn {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border-gold);
+    color: #fef3c7;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s, background 0.15s;
+  }
+
+  .hud-btn:active {
+    transform: scale(0.94);
+  }
+
+  /* Boss Bar */
+  #bossBarWrap {
+    display: none;
+    margin: 0 auto;
+    width: min(460px, 86vw);
+    background: rgba(15, 10, 20, 0.85);
+    border: 1.5px solid #f59e0b;
+    border-radius: 12px;
+    padding: 5px 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  #bossName {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fca5a5;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .boss-hp-bg {
+    width: 100%;
+    height: 11px;
+    background: #1f2937;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  #bossHpFill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #dc2626, #f59e0b);
+    transition: width 0.12s ease-out;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 9, 19, 0.82);
+    backdrop-filter: blur(6px);
+    z-index: 30;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .overlay.active {
+    display: flex;
+  }
+
+  .card {
+    width: min(760px, 95vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, rgba(22, 32, 58, 0.97), rgba(11, 16, 32, 0.98));
+    border: 2px solid var(--border-gold);
+    border-radius: 20px;
+    padding: 22px 20px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 0 25px rgba(251, 191, 36, 0.08);
+  }
+
+  .game-title {
+    font-size: clamp(24px, 4.5vw, 38px);
+    font-weight: 900;
+    margin: 0 0 8px;
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 18px rgba(245, 158, 11, 0.25);
+  }
+
+  .subtitle {
+    color: #cbd5e1;
+    font-size: clamp(13px, 2.2vw, 15px);
+    line-height: 1.65;
+    margin: 0 auto 16px;
+    max-width: 600px;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 13px;
+    padding: 11px 22px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s, filter 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #1e1b0e;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  }
+
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #fff;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+  }
+
+  .controls-help {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.8;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #fde68a;
+    font-weight: 700;
+    font-size: 12px;
+    margin: 0 2px;
+  }
+
+  /* Stage Select Grid */
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+    text-align: right;
+  }
+
+  .world-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 14px;
+    padding: 10px;
+  }
+
+  .world-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fcd34d;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stage-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .stage-btn {
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #1e293b;
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 8px 4px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.12s, border-color 0.15s;
+  }
+
+  .stage-btn.boss {
+    border-color: rgba(248, 113, 113, 0.65);
+    background: rgba(127, 29, 29, 0.45);
+  }
+
+  .stage-btn.cleared {
+    border-color: #34d399;
+    background: rgba(6, 78, 59, 0.55);
+  }
+
+  .stage-btn.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .stage-btn:not(.locked):active {
+    transform: scale(0.95);
+  }
+
+  /* Shop Grid */
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+
+  .shop-item {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1.5px solid rgba(251, 191, 36, 0.35);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .shop-item h4 {
+    margin: 0;
+    font-size: 16px;
+    color: #fde68a;
+  }
+
+  .shop-item p {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.45;
+  }
+
+  /* Mobile Touch Controls */
+  #touchControls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    display: none;
+  }
+
+  #touchControls.visible {
+    display: block;
+  }
+
+  .touch-cluster-left {
+    position: absolute;
+    left: 14px;
+    bottom: 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    direction: ltr;
+    pointer-events: auto;
+  }
+
+  .touch-cluster-right {
+    position: absolute;
+    right: 14px;
+    bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    align-items: flex-end;
+    gap: 10px;
+    direction: ltr;
+    pointer-events: auto;
+  }
+
+  .t-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.45);
+    border: 2px solid rgba(251, 191, 36, 0.52);
+    color: #fef3c7;
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: transform 0.06s, background 0.06s;
+    touch-action: none;
+  }
+
+  .t-btn span.t-label {
+    font-size: 10px;
+    font-weight: 700;
+    margin-top: -2px;
+    opacity: 0.9;
+  }
+
+  .t-btn.active {
+    background: rgba(251, 191, 36, 0.45);
+    border-color: #fef08a;
+    transform: scale(0.92);
+  }
+
+  .t-btn-sword {
+    width: 68px;
+    height: 68px;
+    border-color: rgba(248, 113, 113, 0.68);
+    background: rgba(127, 29, 29, 0.42);
+  }
+
+  .t-btn-jump {
+    width: 66px;
+    height: 66px;
+    border-color: rgba(56, 189, 248, 0.68);
+    background: rgba(12, 74, 110, 0.42);
+  }
+
+  .t-btn-dash {
+    width: 58px;
+    height: 58px;
+    border-color: rgba(167, 139, 250, 0.68);
+    background: rgba(76, 29, 149, 0.42);
+  }
+
+  .t-btn-down {
+    width: 58px;
+    height: 58px;
+    border-color: rgba(52, 211, 153, 0.65);
+  }
+
+  @media (max-width: 680px) {
+    .t-btn { width: 54px; height: 54px; font-size: 19px; }
+    .t-btn-sword { width: 60px; height: 60px; }
+    .t-btn-jump { width: 58px; height: 58px; }
+    .t-btn-dash, .t-btn-down { width: 50px; height: 50px; }
+    .touch-cluster-left { left: 8px; bottom: 10px; gap: 7px; }
+    .touch-cluster-right { right: 8px; bottom: 10px; gap: 7px; }
+    .hud-group { padding: 4px 7px; gap: 6px; }
+    .hud-stat { font-size: 12px; }
+    .hud-hearts { font-size: 14px; }
+  }
+
+  .celebration-banner {
+    font-size: clamp(22px, 4vw, 34px);
+    color: #fde047;
+    font-weight: 900;
+    margin: 8px 0;
+  }
+
+  .toast-hint {
+    font-size: 13px;
+    color: #93c5fd;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div id="gameWrapper">
+  <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud">
+    <div class="hud-row">
+      <div class="hud-group">
+        <div id="hudHearts" class="hud-hearts"></div>
+        <div class="hud-stat" title="العملات الذهبية">🪙 <span id="hudCoins">0</span></div>
+        <div class="hud-stat" title="مفاتيح المرحلة البرونزية">🗝️ <span id="hudBronze">0/3</span></div>
+        <div class="hud-stat" title="المفتاح الفضي السري">🔑 <span id="hudSilver">غير موجود</span></div>
+        <div class="hud-stat" title="المفاتيح الذهبية الكبيرة">👑 <span id="hudGold">0/7</span></div>
+      </div>
+
+      <div class="hud-group">
+        <span id="hudStageText" class="hud-stage-badge">العالم 1 • المرحلة 1/21</span>
+      </div>
+
+      <div class="hud-controls-btns">
+        <button class="hud-btn" id="btnToggleTouch" title="إظهار/إخفاء أزرار اللمس">🎮</button>
+        <button class="hud-btn" id="btnSound" title="الصوت">🔊</button>
+        <button class="hud-btn" id="btnShopHud" title="المتجر">🛒</button>
+        <button class="hud-btn" id="btnPause" title="إيقاف مؤقت">⏸️</button>
+      </div>
+    </div>
+
+    <div id="bossBarWrap">
+      <div id="bossName">الزعيم</div>
+      <div class="boss-hp-bg"><div id="bossHpFill"></div></div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touchControls">
+    <div class="touch-cluster-left">
+      <div class="t-btn" data-action="left">◀<span class="t-label">يسار</span></div>
+      <div class="t-btn t-btn-down" data-action="down">▼<span class="t-label">انزلاق</span></div>
+      <div class="t-btn" data-action="right">▶<span class="t-label">يمين</span></div>
+    </div>
+    <div class="touch-cluster-right">
+      <div class="t-btn t-btn-dash" data-action="dash">⚡<span class="t-label">تفادي</span></div>
+      <div class="t-btn t-btn-sword" data-action="attack">⚔️<span class="t-label">سيف</span></div>
+      <div class="t-btn t-btn-jump" data-action="jump">▲<span class="t-label">قفز</span></div>
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="titleOverlay" class="overlay active">
+    <div class="card">
+      <div style="font-size: 46px; margin-bottom: 4px;">👳🏽‍♂️⚔️🗝️👸🏽</div>
+      <h1 class="game-title">سندباد والسبعة حرامية والأميرة</h1>
+      <p class="subtitle">
+        اختطف السبعة حرامية الأميرة وأغلقوا قصرها بـ <strong>7 أقفال ذهبية</strong>!
+        انطلق مع سندباد عبر 7 عوالم و21 مرحلة، اجمع المفاتيح البرونزية لفتح الأبواب، ابحث عن المفتاح الفضي للكنوز السرية، اهزم الزعماء السبعة، وأنقذ الأميرة!
+      </p>
+
+      <div id="titleProgressInfo" style="color:#fde68a; font-weight:700; font-size:14px; margin-bottom:6px;"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnStartPlay">⚔️ ابدأ اللعب</button>
+        <button class="btn btn-secondary" id="btnOpenMap">🗺️ اختيار المرحلة (21 مرحلة)</button>
+        <button class="btn btn-secondary" id="btnOpenShopFromTitle">🛒 المتجر</button>
+      </div>
+
+      <div class="controls-help">
+        <strong>التحكم على الكمبيوتر:</strong>
+        الحركة <span class="kbd">←</span><span class="kbd">→</span> أو <span class="kbd">A</span><span class="kbd">D</span> |
+        القفز والقفز المزدوج <span class="kbd">Space</span> أو <span class="kbd">↑</span> |
+        الانحناء والانزلاق <span class="kbd">↓</span> أو <span class="kbd">S</span> |
+        السيف (كومبو) <span class="kbd">Z</span> أو <span class="kbd">J</span> |
+        التفادي <span class="kbd">X</span> أو <span class="kbd">K</span>
+        <br>
+        <span style="color:#93c5fd;">💡 انزلق تحت الأقواس المنخفضة والخناجر الطائرة، واقفز فوق الحفر والأمواج الرملية!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Select Overlay -->
+  <div id="mapOverlay" class="overlay">
+    <div class="card">
+      <h2 class="game-title" style="font-size:28px;">🗺️ خريطة العوالم والمراحل</h2>
+      <div id="mapSummary" style="font-size:14px; color:#fde68a; font-weight:700;"></div>
+      <div id="worldsGrid" class="worlds-grid"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnMapShop">🛒 المتجر</button>
+        <button class="btn btn-primary" id="btnMapBack">🔙 العودة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Overlay -->
+  <div id="shopOverlay" class="overlay">
+    <div class="card">
+      <h2 class="game-title" style="font-size:28px;">🛒 متجر سندباد</h2>
+      <div id="shopWallet" style="font-size:17px; font-weight:800; color:#fde047; margin-bottom:6px;"></div>
+      <div id="shopGrid" class="shop-grid"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnShopClose">✅ إغلاق المتجر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay" class="overlay">
+    <div class="card" style="max-width:460px;">
+      <h2 class="game-title" style="font-size:28px;">⏸️ إيقاف مؤقت</h2>
+      <p id="pauseStageInfo" class="subtitle"></p>
+      <div class="btn-row" style="flex-direction:column;">
+        <button class="btn btn-primary" id="btnResume">▶️ متابعة اللعب</button>
+        <button class="btn btn-secondary" id="btnRestartStage">🔄 إعادة المرحلة</button>
+        <button class="btn btn-secondary" id="btnPauseShop">🛒 المتجر</button>
+        <button class="btn btn-secondary" id="btnPauseMap">🗺️ خريطة المراحل</button>
+        <button class="btn btn-danger" id="btnPauseTitle">🏠 القائمة الرئيسية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Clear / Game Over / Victory Overlay -->
+  <div id="resultOverlay" class="overlay">
+    <div class="card" style="max-width:560px;">
+      <div id="resultIcon" style="font-size:50px;">🏆</div>
+      <h2 id="resultTitle" class="game-title" style="font-size:30px;">تم اجتياز المرحلة!</h2>
+      <p id="resultDesc" class="subtitle"></p>
+      <div id="resultStats" style="font-size:15px; color:#fde68a; font-weight:700; margin-bottom:10px;"></div>
+      <div id="resultButtons" class="btn-row"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CANVAS & CORE CONSTANTS
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 960;
+  const H = 540;
+  const GROUND_Y = 445;
+
+  // =========================================================================
+  // 2. WEB AUDIO API SOUND EFFECTS
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    tone(freq, endFreq, dur, type = 'sine', vol = 0.14, delay = 0) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    jump(isDouble = false) {
+      this.tone(isDouble ? 360 : 240, isDouble ? 680 : 480, 0.14, 'triangle', 0.14);
+    }
+    slide() {
+      this.tone(220, 110, 0.14, 'sawtooth', 0.06);
+    }
+    dash() {
+      this.tone(520, 180, 0.15, 'sine', 0.12);
+    }
+    sword(combo = 1) {
+      this.tone(combo === 2 ? 420 : 320, 110, 0.12, 'sawtooth', 0.12);
+      this.tone(760, 260, 0.08, 'triangle', 0.08);
+    }
+    hitEnemy() {
+      this.tone(180, 65, 0.12, 'square', 0.15);
+    }
+    playerHurt() {
+      this.tone(240, 80, 0.24, 'sawtooth', 0.18);
+    }
+    coin() {
+      this.tone(980, 1320, 0.09, 'sine', 0.1);
+    }
+    bounce() {
+      this.tone(220, 620, 0.18, 'triangle', 0.14);
+    }
+    bronzeKey() {
+      this.tone(523, 659, 0.1, 'triangle', 0.14, 0);
+      this.tone(659, 784, 0.16, 'triangle', 0.14, 0.09);
+    }
+    silverKey() {
+      this.tone(587, 740, 0.1, 'sine', 0.14, 0);
+      this.tone(740, 880, 0.12, 'sine', 0.14, 0.09);
+      this.tone(880, 1175, 0.2, 'sine', 0.14, 0.18);
+    }
+    goldKey() {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        this.tone(f, f * 1.05, 0.16, 'triangle', 0.16, i * 0.09);
+      });
+    }
+    chest() {
+      [440, 554, 659, 880].forEach((f, i) => {
+        this.tone(f, f, 0.14, 'sine', 0.12, i * 0.07);
+      });
+    }
+    doorOpen() {
+      this.tone(220, 440, 0.22, 'triangle', 0.14, 0);
+      this.tone(440, 660, 0.28, 'triangle', 0.14, 0.15);
+    }
+    win() {
+      [523, 659, 784, 659, 784, 1046].forEach((f, i) => {
+        this.tone(f, f, i === 5 ? 0.45 : 0.
